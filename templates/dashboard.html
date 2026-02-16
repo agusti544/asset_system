@@ -1,0 +1,473 @@
+{% extends 'dashboard_base.html' %}
+{% block content %}
+
+<h4 class="mb-4">📊 Dashboard Overview</h4>
+
+<!-- ================= NOTIFICATION ================= -->
+{% if messages %}
+    {% for message in messages %}
+        <div class="alert alert-{{ message.tags }} alert-dismissible fade show">
+            {{ message }}
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    {% endfor %}
+{% endif %}
+
+<!-- ================= STATISTICS ================= -->
+<div class="row mb-4 g-3">
+
+    <div class="col-md-2">
+        <div class="card bg-primary text-white text-center shadow">
+            <div class="card-body">
+                <small>Total</small>
+                <h3>{{ total_device }}</h3>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-2">
+        <div class="card bg-warning text-dark text-center shadow">
+            <div class="card-body">
+                <small>Pending</small>
+                <h3>{{ pending }}</h3>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-2">
+        <div class="card bg-info text-white text-center shadow">
+            <div class="card-body">
+                <small>Proses</small>
+                <h3>{{ proses }}</h3>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-2">
+        <div class="card bg-success text-white text-center shadow">
+            <div class="card-body">
+                <small>Selesai</small>
+                <h3>{{ selesai }}</h3>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-2">
+        <div class="card bg-dark text-white text-center shadow">
+            <div class="card-body">
+                <small>Diambil</small>
+                <h3>{{ diambil }}</h3>
+            </div>
+        </div>
+    </div>
+
+</div>
+
+<!-- ================= SEARCH ================= -->
+<div class="card shadow mb-3">
+    <div class="card-body">
+
+        <form method="get" class="row g-3 align-items-center">
+
+            <div class="col-md-5">
+                <input type="text"
+                       name="search"
+                       value="{{ search_query }}"
+                       class="form-control"
+                       placeholder="🔍 Search Nama, Email, Hostname, MAC, Serial...">
+            </div>
+
+            <div class="col-md-2">
+                <select name="per_page" class="form-select">
+                    <option value="10" {% if per_page == 10 %}selected{% endif %}>10</option>
+                    <option value="50" {% if per_page == 50 %}selected{% endif %}>50</option>
+                    <option value="100" {% if per_page == 100 %}selected{% endif %}>100</option>
+                </select>
+            </div>
+
+            <div class="col-md-2">
+                <button type="submit" class="btn btn-primary w-100">
+                    Search
+                </button>
+            </div>
+
+        </form>
+
+    </div>
+</div>
+
+<!-- ================= TABLE ================= -->
+<div class="card shadow">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+
+            <thead class="table-dark">
+                <tr>
+                    <th>Nama</th>
+                    <th>Email</th>
+                    <th>Hostname</th>
+                    <th>Status</th>
+                    <th>Tanggal</th>
+                    <th width="170">Aksi</th>
+                </tr>
+            </thead>
+
+            <tbody>
+            {% for device in page_obj %}
+                <tr>
+                    <td>{{ device.nama_pengguna }}</td>
+                    <td>{{ device.email }}</td>
+                    <td>{{ device.hostname }}</td>
+                    <td>
+                        <span class="badge
+                        {% if device.status == 'Pending' %}bg-warning text-dark
+                        {% elif device.status == 'Proses' %}bg-info
+                        {% elif device.status == 'Selesai' %}bg-success
+                        {% else %}bg-dark{% endif %}">
+                            {{ device.status }}
+                        </span>
+                    </td>
+                    <td>{{ device.created_at|date:"d-m-Y H:i" }}</td>
+
+                    <td>
+
+    <!-- VIEW SELALU ADA -->
+    <button type="button"
+            class="btn btn-sm btn-outline-primary"
+            onclick="openViewModal('{{ device.id }}')">
+        👁 View
+    </button>
+
+    <!-- EDIT HANYA JIKA BELUM TELAH DIAMBIL -->
+    {% if device.status != "Telah Diambil" %}
+        <button type="button"
+                class="btn btn-sm btn-outline-warning"
+                onclick="openEditModal('{{ device.id }}')">
+            ✏ Edit
+        </button>
+    {% endif %}
+
+</td>
+
+                </tr>
+            {% empty %}
+                <tr>
+                    <td colspan="6" class="text-center p-4">
+                        Tidak ada data
+                    </td>
+                </tr>
+            {% endfor %}
+            </tbody>
+
+        </table>
+    </div>
+</div>
+
+<!-- ================= PAGINATION ================= -->
+<div class="mt-3 d-flex justify-content-center">
+    <nav>
+        <ul class="pagination">
+
+            {% if page_obj.has_previous %}
+                <li class="page-item">
+                    <a class="page-link"
+                       href="?page={{ page_obj.previous_page_number }}&search={{ search_query }}&per_page={{ per_page }}">
+                        Previous
+                    </a>
+                </li>
+            {% endif %}
+
+            <li class="page-item active">
+                <span class="page-link">
+                    Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}
+                </span>
+            </li>
+
+            {% if page_obj.has_next %}
+                <li class="page-item">
+                    <a class="page-link"
+                       href="?page={{ page_obj.next_page_number }}&search={{ search_query }}&per_page={{ per_page }}">
+                        Next
+                    </a>
+                </li>
+            {% endif %}
+
+        </ul>
+    </nav>
+</div>
+
+<!-- ================= VIEW MODAL ================= -->
+<div class="modal fade" id="viewModal" tabindex="-1">
+  <div class="modal-dialog modal-xl modal-dialog-scrollable">
+    <div class="modal-content">
+      <div class="modal-header bg-dark text-white">
+        <h5 class="modal-title">Detail Device</h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body" id="viewModalContent">
+        Loading...
+      </div>
+    </div>
+  </div>
+</div>
+
+
+<!-- ================= EDIT MODAL ================= -->
+<div class="modal fade" id="editModal" tabindex="-1">
+  <div class="modal-dialog modal-lg modal-dialog-scrollable">
+    <div class="modal-content">
+      <div class="modal-header bg-warning">
+        <h5 class="modal-title">Update Status Device</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body" id="editModalContent">
+        Loading...
+      </div>
+    </div>
+  </div>
+</div>
+
+
+<script>
+function openViewModal(deviceId){
+
+    fetch("/device/" + deviceId + "/view/")
+    .then(response => response.json())
+    .then(data => {
+
+        let content = `
+        <div class="row">
+
+            <!-- LEFT SIDE -->
+            <div class="col-md-6">
+                <h6 class="mb-3">Data Pengguna</h6>
+                <p><strong>Nama:</strong> ${data.nama_pengguna}</p>
+                <p><strong>Email:</strong> ${data.email}</p>
+                <p><strong>NIP:</strong> ${data.nip}</p>
+
+                <hr>
+
+                <h6 class="mb-3">Data Device</h6>
+                <p><strong>Nama Device:</strong> ${data.nama_device}</p>
+                <p><strong>Merek:</strong> ${data.merek_device}</p>
+                <p><strong>Type:</strong> ${data.type_device}</p>
+                <p><strong>Serial:</strong> ${data.serial_number}</p>
+                <p><strong>MAC:</strong> ${data.mac_address}</p>
+                <p><strong>Hostname:</strong> ${data.hostname}</p>
+
+                <hr>
+
+                <h6>Lokasi</h6>
+                <p><strong>Lokasi:</strong> ${data.lokasi}</p>
+                <p><strong>Lantai:</strong> ${data.lantai}</p>
+                <p><strong>Group:</strong> ${data.group}</p>
+
+                <hr>
+
+                <h6>Status</h6>
+                <p><strong>Status:</strong> ${data.status}</p>
+                <p><strong>Keterangan:</strong> ${data.keterangan_status}</p>
+            </div>
+
+            <!-- RIGHT SIDE -->
+            <div class="col-md-6">
+
+                <h6 class="mb-3">Data Pengantar</h6>
+                <p><strong>Nama:</strong> ${data.nama_pengantar}</p>
+                <p><strong>No HP:</strong> ${data.no_hp_pengantar}</p>
+                <p><strong>Nama Penerima:</strong> ${data.nama_penerima}</p>
+        `;
+
+        // =========================
+        // FOTO ID PENGANTAR
+        // =========================
+        if(data.foto_id_pengantar){
+            content += `
+                <p><strong>Foto ID Pengantar:</strong><br>
+                <img src="${data.foto_id_pengantar}" 
+                     class="img-fluid border rounded"
+                     style="max-height:200px;">
+                </p>
+            `;
+        }
+
+        // =========================
+        // TTD PENGANTAR
+        // =========================
+        if(data.ttd_pengantar){
+            content += `
+                <p><strong>Tanda Tangan Pengantar:</strong><br>
+                <img src="/media/${data.ttd_pengantar}" 
+                     style="max-height:120px;">
+                </p>
+            `;
+        }
+
+        // =========================
+        // DATA PENGAMBILAN
+        // =========================
+        if(data.status === "Telah Diambil"){
+
+            content += `
+                <hr>
+                <h6>Data Pengambilan</h6>
+
+                <p><strong>Nama Pengambil:</strong> ${data.nama_pengambil}</p>
+                <p><strong>No HP Pengambil:</strong> ${data.no_hp_pengambil}</p>
+            `;
+
+            if(data.foto_id_pengambil){
+                content += `
+                    <p><strong>Foto ID Pengambil:</strong><br>
+                    <img src="${data.foto_id_pengambil}" 
+                         class="img-fluid border rounded"
+                         style="max-height:200px;">
+                    </p>
+                `;
+            }
+
+            if(data.ttd_pengambil){
+                content += `
+                    <p><strong>Tanda Tangan Pengambil:</strong><br>
+                    <img src="/media/${data.ttd_pengambil}" 
+                         style="max-height:120px;">
+                    </p>
+                `;
+            }
+
+            content += `
+                <p><strong>Nama Penyerah:</strong> ${data.nama_penyerah}</p>
+            `;
+        }
+
+        content += `</div></div>`;
+
+        document.getElementById("viewModalContent").innerHTML = content;
+
+        new bootstrap.Modal(document.getElementById("viewModal")).show();
+    });
+
+}
+</script>
+
+
+<script>
+function openEditModal(deviceId){
+
+    fetch("/device/" + deviceId + "/edit/")
+    .then(response => response.json())
+    .then(data => {
+
+        document.getElementById("editModalContent").innerHTML = data.html;
+
+        const modal = new bootstrap.Modal(document.getElementById("editModal"));
+        modal.show();
+
+        // Tangkap submit form di dalam modal
+        const form = document.querySelector("#editModalContent form");
+
+        form.addEventListener("submit", function(e){
+            e.preventDefault();
+
+            const formData = new FormData(form);
+
+            fetch("/device/" + deviceId + "/edit/", {
+                method: "POST",
+                body: formData,
+                headers: {
+                    "X-CSRFToken": document.querySelector('[name=csrfmiddlewaretoken]').value
+                }
+            })
+            .then(response => response.json())
+            .then(result => {
+                if(result.success){
+                    window.location.href = "/dashboard/";
+                }
+            });
+        });
+
+    })
+    .catch(error => console.log(error));
+}
+</script>
+
+
+<!-- ================= SIGNATURE FIX FOR EDIT MODAL ================= -->
+<script>
+document.addEventListener("shown.bs.modal", function (event) {
+
+    if (event.target.id !== "editModal") return;
+
+    setTimeout(() => {
+
+        const canvas = document.getElementById("signature-pad");
+        if (!canvas) return;
+
+        const ctx = canvas.getContext("2d");
+        let drawing = false;
+
+        function resizeCanvas() {
+            const rect = canvas.getBoundingClientRect();
+            canvas.width = rect.width;
+            canvas.height = rect.height;
+        }
+
+        resizeCanvas();
+
+        function getPosition(event) {
+            const rect = canvas.getBoundingClientRect();
+            return {
+                x: event.clientX - rect.left,
+                y: event.clientY - rect.top
+            };
+        }
+
+        canvas.onmousedown = function(e){
+            drawing = true;
+            const pos = getPosition(e);
+            ctx.beginPath();
+            ctx.moveTo(pos.x, pos.y);
+        };
+
+        canvas.onmousemove = function(e){
+            if (!drawing) return;
+
+            const pos = getPosition(e);
+            ctx.lineWidth = 2;
+            ctx.lineCap = "round";
+            ctx.strokeStyle = "#000";
+
+            ctx.lineTo(pos.x, pos.y);
+            ctx.stroke();
+        };
+
+        canvas.onmouseup = function(){
+            drawing = false;
+        };
+
+        canvas.onmouseleave = function(){
+            drawing = false;
+        };
+
+        window.clearSignature = function(){
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+        };
+
+        const form = canvas.closest("form");
+        if (form) {
+            form.onsubmit = function(){
+                const hidden = document.getElementById("ttd_pengambil");
+                if (hidden) {
+                    hidden.value = canvas.toDataURL();
+                }
+            };
+        }
+
+    }, 300);
+
+});
+</script>
+
+
+
+{% endblock %}

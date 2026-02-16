@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Dashboard - Asset System</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+
+    <style>
+        body {
+            overflow-x: hidden;
+        }
+        .sidebar {
+            height: 100vh;
+            background-color: #212529;
+        }
+        .sidebar a {
+            color: #ffffff;
+            text-decoration: none;
+        }
+        .sidebar a:hover {
+            background-color: #343a40;
+        }
+    </style>
+</head>
+<body>
+
+<nav class="navbar navbar-dark bg-dark px-4">
+    <span class="navbar-brand mb-0 h5">Asset System Dashboard</span>
+    <div>
+        <span class="text-white me-3">Hi, {{ user.username }}</span>
+        <a href="{% url 'logout' %}" class="btn btn-danger btn-sm">Logout</a>
+    </div>
+</nav>
+
+<div class="container-fluid">
+    <div class="row">
+
+        <!-- Sidebar -->
+        <div class="col-md-2 sidebar p-3">
+
+            <ul class="nav flex-column">
+
+                <li class="nav-item mb-2">
+                    <a class="nav-link" href="{% url 'dashboard' %}">📊 Dashboard</a>
+                </li>
+
+                <li class="nav-item mb-2">
+                    <a class="nav-link" href="{% url 'add_device' %}">➕ Add Device</a>
+                </li>
+
+                <li class="nav-item mb-2">
+                    <a class="nav-link" href="{% url 'home' %}">📁 Data Device</a>
+                </li>
+
+                {% if user.is_superuser %}
+                <li class="nav-item mb-2">
+                    <a class="nav-link" href="#" data-bs-toggle="modal" data-bs-target="#addUserModal">
+                        👤 Add User
+                    </a>
+                </li>
+                {% endif %}
+
+
+            </ul>
+
+        </div>
+
+        <!-- Content -->
+        <div class="col-md-10 p-4">
+            {% if messages %}
+    {% for message in messages %}
+        <div class="alert alert-{{ message.tags }} alert-dismissible fade show">
+            {{ message }}
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    {% endfor %}
+{% endif %}
+
+            {% block content %}
+            {% endblock %}
+        </div>
+
+    </div>
+</div>
+
+<!-- ADD USER MODAL -->
+<div class="modal fade" id="addUserModal" tabindex="-1">
+  <div class="modal-dialog">
+    <div class="modal-content">
+
+      <div class="modal-header">
+        <h5 class="modal-title">Add New User</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+
+      <div class="modal-body">
+
+        <form id="addUserForm">
+          {% csrf_token %}
+
+          <div class="mb-3">
+                <label>First Name</label>
+                <input type="text" name="first_name" class="form-control">
+            </div>
+
+            <div class="mb-3">
+                <label>Last Name</label>
+                <input type="text" name="last_name" class="form-control">
+            </div>
+
+
+          <div class="mb-3">
+            <label>Username</label>
+            <input type="text" name="username" class="form-control" required>
+          </div>
+
+          <div class="mb-3">
+            <label>Email</label>
+            <input type="email" name="email" class="form-control">
+          </div>
+
+          <div class="mb-3">
+            <label>Password</label>
+            <input type="password" name="password" class="form-control" required>
+          </div>
+
+          <div id="userError" class="text-danger"></div>
+
+        </form>
+
+      </div>
+
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+          Cancel
+        </button>
+        <button type="button" class="btn btn-primary" onclick="submitUserForm()">
+          Save
+        </button>
+      </div>
+
+    </div>
+  </div>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+
+<script>
+function submitUserForm() {
+
+    const form = document.getElementById('addUserForm');
+    const formData = new FormData(form);
+
+    fetch("{% url 'add_user_ajax' %}", {
+        method: "POST",
+        headers: {
+            "X-CSRFToken": formData.get('csrfmiddlewaretoken')
+        },
+        body: formData
+    })
+    .then(response => response.json())
+    .then(data => {
+
+        if (data.success) {
+            location.reload();  // reload dashboard
+        } else {
+            document.getElementById("userError").innerText = data.error;
+        }
+
+    });
+}
+</script>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+
+</body>
+</html>

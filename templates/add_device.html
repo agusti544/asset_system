@@ -1,0 +1,275 @@
+{% load form_tags %}
+
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Add Device</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+#signature-pad {
+    background: #fff;
+    border: 1px solid #ced4da;
+}
+</style>
+
+</head>
+<body class="bg-light">
+
+<div class="container mt-5 mb-5">
+
+    <div class="card shadow-lg">
+        <div class="card-header bg-dark text-white">
+            <h4 class="mb-0">Add Device</h4>
+        </div>
+
+        <div class="card-body">
+
+            <form method="POST" enctype="multipart/form-data">
+                {% csrf_token %}
+
+                <div class="row">
+
+                    <!-- LEFT COLUMN -->
+                    <div class="col-md-6">
+
+                        <div class="mb-3">
+                            <label class="form-label">Nama Pengguna</label>
+                            {{ form.nama_pengguna|add_class:"form-control" }}
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label">Email</label>
+                            {{ form.email|add_class:"form-control" }}
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label">NIP</label>
+                            {{ form.nip|add_class:"form-control" }}
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label">Nama Device</label>
+                            {{ form.nama_device|add_class:"form-control" }}
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label">Merek Device</label>
+                            {{ form.merek_device|add_class:"form-control" }}
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label">Type Device</label>
+                            {{ form.type_device|add_class:"form-select" }}
+                        </div>
+
+                    </div>
+
+                    <!-- RIGHT COLUMN -->
+                    <div class="col-md-6">
+
+                        <div class="mb-3">
+                            <label class="form-label">Serial Number</label>
+                            {{ form.serial_number|add_class:"form-control" }}
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label">Mac Address</label>
+                            {{ form.mac_address|add_class:"form-control" }}
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label">Hostname</label>
+                            {{ form.hostname|add_class:"form-control" }}
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label">Lokasi</label>
+                            {{ form.lokasi|add_class:"form-select" }}
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label">Lantai</label>
+                            {{ form.lantai|add_class:"form-select" }}
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label">Group</label>
+                            {{ form.group|add_class:"form-select" }}
+                        </div>
+
+                    </div>
+
+                </div>
+
+                <hr>
+
+                <div class="row">
+
+    <!-- KIRI -->
+    <div class="col-md-6">
+
+        <!-- Nama Pengantar -->
+        <div class="mb-3">
+            <label class="form-label">Nama Pengantar</label>
+            {{ form.nama_pengantar|add_class:"form-control" }}
+        </div>
+
+        <!-- No HP Pengantar -->
+        <div class="mb-3">
+            <label class="form-label">No HP Pengantar</label>
+            {{ form.no_hp_pengantar|add_class:"form-control" }}
+        </div>
+        <!-- Foto ID User -->
+        <div class="mb-3">
+    <label class="form-label">Foto ID User</label>
+    {{ form.foto_id_pengantar|add_class:"form-control" }}
+</div>
+
+
+    </div>
+
+    <!-- KANAN -->
+    <div class="col-md-6">
+
+        <!-- Tanda Tangan -->
+        <div class="mb-3">
+            <label class="form-label">Tanda Tangan Pengantar</label>
+
+            <canvas id="signature-pad" class="border w-100 rounded" style="height:120px;"></canvas>
+
+
+            <button type="button" class="btn btn-sm btn-secondary mt-2"
+                    onclick="clearSignature()">
+                Clear
+            </button>
+
+            <input type="hidden" name="ttd_pengantar" id="ttd_pengantar">
+        </div>
+
+    </div>
+
+</div>
+
+
+{% if form.errors %}
+<div class="alert alert-danger">
+    <strong>Form Error:</strong>
+    {{ form.errors }}
+</div>
+{% endif %}
+
+                <div class="text-end">
+                    <button type="submit" class="btn btn-success px-4">
+                        💾 Simpan
+                    </button>
+                </div>
+
+            </form>
+
+
+        </div>
+    </div>
+
+</div>
+
+<script>
+const canvas = document.getElementById('signature-pad');
+const ctx = canvas.getContext('2d');
+
+let drawing = false;
+
+// Resize canvas agar sesuai ukuran tampilannya
+function resizeCanvas() {
+    const rect = canvas.getBoundingClientRect();
+    canvas.width = rect.width;
+    canvas.height = rect.height;
+}
+resizeCanvas();
+window.addEventListener('resize', resizeCanvas);
+
+function getPosition(event) {
+    const rect = canvas.getBoundingClientRect();
+    return {
+        x: event.clientX - rect.left,
+        y: event.clientY - rect.top
+    };
+}
+
+canvas.addEventListener('mousedown', (e) => {
+    drawing = true;
+    const pos = getPosition(e);
+    ctx.beginPath();
+    ctx.moveTo(pos.x, pos.y);
+});
+
+canvas.addEventListener('mousemove', (e) => {
+    if (!drawing) return;
+
+    const pos = getPosition(e);
+    ctx.lineWidth = 2;
+    ctx.lineCap = 'round';
+    ctx.strokeStyle = '#000';
+
+    ctx.lineTo(pos.x, pos.y);
+    ctx.stroke();
+});
+
+canvas.addEventListener('mouseup', () => {
+    drawing = false;
+});
+
+canvas.addEventListener('mouseleave', () => {
+    drawing = false;
+});
+
+function clearSignature() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+}
+
+document.querySelector("form").addEventListener("submit", function() {
+    document.getElementById("ttd_pengantar").value = canvas.toDataURL();
+});
+</script>
+
+
+
+</body>
+
+<script>
+document.addEventListener("DOMContentLoaded", function() {
+
+    const lokasiSelect = document.getElementById("id_lokasi");
+    const lantaiSelect = document.getElementById("id_lantai");
+    const groupSelect = document.getElementById("id_group");
+
+    lokasiSelect.addEventListener("change", function() {
+        fetch(`/ajax/load-lantai/?lokasi=${this.value}`)
+        .then(response => response.json())
+        .then(data => {
+            lantaiSelect.innerHTML = '<option value="">---------</option>';
+            groupSelect.innerHTML = '<option value="">---------</option>';
+
+            data.forEach(item => {
+                lantaiSelect.innerHTML += `<option value="${item.id}">${item.nama_lantai}</option>`;
+            });
+        });
+    });
+
+    lantaiSelect.addEventListener("change", function() {
+        fetch(`/ajax/load-group/?lantai=${this.value}`)
+        .then(response => response.json())
+        .then(data => {
+            groupSelect.innerHTML = '<option value="">---------</option>';
+
+            data.forEach(item => {
+                groupSelect.innerHTML += `<option value="${item.id}">${item.nama_group}</option>`;
+            });
+        });
+    });
+
+});
+</script>
+
+</html>

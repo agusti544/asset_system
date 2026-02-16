@@ -1,0 +1,78 @@
+<form method="post" enctype="multipart/form-data" id="editForm">
+    {% csrf_token %}
+
+    <div class="mb-3">
+        <label>Status</label>
+        <select name="status" class="form-select" id="statusSelect">
+            {% if device.status == "Pending" %}
+                <option value="Proses">Proses</option>
+            {% elif device.status == "Proses" %}
+                <option value="Selesai">Selesai</option>
+            {% elif device.status == "Selesai" %}
+                <option value="Telah Diambil">Telah Diambil</option>
+            {% endif %}
+        </select>
+    </div>
+
+    <div id="ambilSection" style="display:none">
+
+        <div class="mb-3">
+            <label>Nama Pengambil</label>
+            <input type="text" name="nama_pengambil" class="form-control">
+        </div>
+
+        <div class="mb-3">
+            <label>No HP Pengambil</label>
+            <input type="text" name="no_hp_pengambil" class="form-control">
+        </div>
+
+        <div class="mb-3">
+            <label>Foto ID Pengambil</label>
+            <input type="file" name="foto_id_pengambil" class="form-control">
+        </div>
+
+        <div class="mb-3">
+            <label>Tanda Tangan Pengambil</label>
+            <textarea name="ttd_pengambil" class="form-control"></textarea>
+        </div>
+
+    </div>
+
+    <button type="submit" class="btn btn-success w-100">
+        💾 Simpan
+    </button>
+
+</form>
+
+<script>
+document.getElementById("statusSelect").addEventListener("change", function(){
+
+    if(this.value === "Telah Diambil"){
+        document.getElementById("ambilSection").style.display = "block";
+    } else {
+        document.getElementById("ambilSection").style.display = "none";
+    }
+
+});
+
+document.getElementById("editForm").addEventListener("submit", function(e){
+
+    e.preventDefault();
+
+    let formData = new FormData(this);
+
+    fetch(window.location.pathname, {
+        method: "POST",
+        body: formData
+    })
+    .then(response => response.json())
+    .then(data => {
+
+        if(data.success){
+            location.reload();
+        }
+
+    });
+
+});
+</script>
